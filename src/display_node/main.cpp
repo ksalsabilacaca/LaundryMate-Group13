@@ -164,6 +164,52 @@ class BookCb : public NimBLECharacteristicCallbacks {
   }
 };
 
+// siapkan GATT server BLE dgan dua characteristic: STATUS dan BOOK
+void setupBLE() {
+  NimBLEDevice::init(BLE_NAME);
+  NimBLEDevice::setMTU(185);
+
+  NimBLEServer* server = NimBLEDevice::createServer();
+  server->setCallbacks(new ServerCb());
+
+  NimBLEService* svc = server->createService(SERVICE_UUID);
+  statusChar = svc->createCharacteristic(
+      STATUS_CHAR_UUID,
+      NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY);
+
+  NimBLECharacteristic* bookChar = svc->createCharacteristic(
+      BOOK_CHAR_UUID,
+      NIMBLE_PROPERTY::WRITE);
+  bookChar->setCallbacks(new BookCb());
+
+  server->start();
+
+  NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
+  adv->setName(BLE_NAME);
+  adv->addServiceUUID(SERVICE_UUID);
+  adv->start();
+}
+
+// buat ringkasan status singkat untuk dikirim lewat BLE notify ke HP
+String buildSummary() {
+  String summary;
+  xSemaphoreTake(tableMutex, portMAX_DELAY);
+  for (int i = 0; i < MAX_MACHINES; i++) {
+    if (!slots[i].used) continue;
+    summary += slots[i].id;
+    summary += ':';
+    summary += isSlotOffline(slots[i]) ? "OFFLINE" : slots[i].state;
+    if (slots[i].rsv[0] != '\0') {
+      summary += '(';
+      summary += slots[i].rsv;
+      summary += ')';
+    }
+    summary += ';';
+  }
+  xSemaphoreGive(tableMutex);
+  return summary;
+}
+
 void setup() {
   Serial.begin(115200);
 }
