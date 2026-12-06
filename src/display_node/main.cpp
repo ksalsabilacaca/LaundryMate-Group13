@@ -92,6 +92,20 @@ void receivedCallback(uint32_t from, String& msg) {
   xSemaphoreGive(tableMutex);
 }
 
+// kirim perintah dari BLE ke seluruh mesh lewat loop biar aman
+void sendCommand(const Command& c) {
+  JsonDocument doc;
+  doc["type"]   = "cmd";
+  doc["target"] = c.target;
+  doc["cmd"]    = c.cmd;
+  doc["by"]     = c.by;
+
+  String out;
+  serializeJson(doc, out);
+  mesh.sendBroadcast(out);
+  Serial.println("[TX] " + out);
+}
+
 void setup() {
   Serial.begin(115200);
 }
