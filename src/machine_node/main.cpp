@@ -115,6 +115,59 @@ void reserveTimerCb(TimerHandle_t) {
   postEvent(EV_RSV_TIMER);
 }
 
+// task 1 di core 1 prioritas 3 untuk sampling pulsa SW-420 dan baca tombol
+void sensorTask(void*) {
+  uint8_t onStreak = 0;
+  uint8_t offStreak = 0;
+  bool reportedVibrating = false;
+  bool lastBtn = HIGH;
+  TickType_t lastWake = xTaskGetTickCount();
+
+  for (;;) {
+    vTaskDelayUntil(&lastWake, pdMS_TO_TICKS(SAMPLE_PERIOD_MS));
+
+    uint32_t pulses = 0;
+    portENTER_CRITICAL(&pulseMux);
+    pulses = pulseCount;
+    pulseCount = 0;
+    portEXIT_CRITICAL(&pulseMux);
+
+    bool active = (pulses >= VIB_PULSE_THRESHOLD);
+    if (active) {
+      if (onStreak < 255) onStreak++;
+      offStreak = 0;
+    } else {
+      if (offStreak < 255) offStreak++;
+      onStreak = 0;
+    }
+
+    // status lokal cuma berubah kalau event berhasil masuk antrean biar transisi ga hilang
+    if (!reportedVibrating && onStreak >= VIB_ON_SAMPLES) {
+      if (postEvent(EV_VIB_ON)) {
+        reportedVibrating = true;
+      }
+    } else if (reportedVibrating && offStreak >= VIB_OFF_SAMPLES) {
+      if (postEvent(EV_VIB_OFF)) {
+        reportedVibrating = false;
+      }
+    }
+
+    xSemaphoreTake(infoMutex, portMAX_DELAY);
+    info.vibLevel = (uint16_t)pulses;
+    if (pulses > 0) {
+      info.lastActivityMs = millis();
+    }
+    xSemaphoreGive(infoMutex);
+
+    // baca tombol aktif LOW dgan deteksi saat baru ditekan
+    bool btnNow = digitalRead(PIN_BUTTON);
+    if (lastBtn == HIGH && btnNow == LOW) {
+      postEvent(EV_BUTTON);
+    }
+    lastBtn = btnNow;
+  }
+}
+
 void setup() {
   Serial.begin(115200);
 }
