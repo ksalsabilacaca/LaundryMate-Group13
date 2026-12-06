@@ -1,21 +1,37 @@
-// alat uji cepat komponen baru pakai 1 ESP32 sebelum merakit 4 board
-// tahap awal ini mengecek alamat I2C OLED dan nyala bergantian 3 LED
+// alat uji cepat semua komponen baru pakai 1 ESP32
+// mengecek OLED I2C, 3 LED, buzzer aktif, tombol push button, dan sensor getar SW-420
 #include <Arduino.h>
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 
-#define PIN_SDA        21
-#define PIN_SCL        22
-#define OLED_ADDR      0x3C
-#define PIN_LED_GREEN  18
-#define PIN_LED_YELLOW 19
-#define PIN_LED_RED    23
+#define PIN_SDA             21
+#define PIN_SCL             22
+#define OLED_ADDR           0x3C
+#define PIN_LED_GREEN       18
+#define PIN_LED_YELLOW      19
+#define PIN_LED_RED         23
+#define PIN_BUZZER          25
+#define PIN_BUTTON          4
+#define PIN_VIB             27
+#define VIB_PULSE_THRESHOLD 3
+
+// tukar ke LOW dan HIGH kalau modul buzzer yg dibeli tipe aktif LOW
+#define BUZZER_ON_LEVEL     HIGH
+#define BUZZER_OFF_LEVEL    LOW
 
 Adafruit_SSD1306 oled(128, 64, &Wire, -1);
 bool oledReady = false;
 
-// cari perangkat I2C dan cek apakah alamat OLED target merespon di bus
+volatile uint32_t vibPulses = 0;
+portMUX_TYPE vibLock = portMUX_INITIALIZER_UNLOCKED;
+
+void IRAM_ATTR onVibCheck() {
+  portENTER_CRITICAL_ISR(&vibLock);
+  vibPulses++;
+  portEXIT_CRITICAL_ISR(&vibLock);
+}
+
 bool scanI2C() {
   Serial.println("[CHECK] mulai scan bus I2C");
   bool targetFound = false;
@@ -34,15 +50,19 @@ bool scanI2C() {
   return targetFound;
 }
 
-void testLedSequence() {
+void testLedAndBuzzer() {
   int pins[3] = {PIN_LED_GREEN, PIN_LED_YELLOW, PIN_LED_RED};
   const char* names[3] = {"HIJAU", "KUNING", "MERAH"};
   for (int i = 0; i < 3; i++) {
     Serial.printf("[CHECK] nyalakan LED %s (GPIO %d)\n", names[i], pins[i]);
     digitalWrite(pins[i], HIGH);
-    delay(350);
+    delay(300);
     digitalWrite(pins[i], LOW);
   }
+  Serial.println("[CHECK] tes bunyi buzzer aktif di GPIO 25");
+  digitalWrite(PIN_BUZZER, BUZZER_ON_LEVEL);
+  delay(200);
+  digitalWrite(PIN_BUZZER, BUZZER_OFF_LEVEL);
 }
 
 void setup() {
@@ -52,6 +72,12 @@ void setup() {
   pinMode(PIN_LED_GREEN, OUTPUT);
   pinMode(PIN_LED_YELLOW, OUTPUT);
   pinMode(PIN_LED_RED, OUTPUT);
+  pinMode(PIN_BUZZER, OUTPUT);
+  pinMode(PIN_BUTTON, INPUT_PULLUP);
+  pinMode(PIN_VIB, INPUT);
+  digitalWrite(PIN_BUZZER, BUZZER_OFF_LEVEL);
+
+  attachInterrupt(digitalPinToInterrupt(PIN_VIB), onVibCheck, CHANGE);
 
   Wire.begin(PIN_SDA, PIN_SCL);
   bool addrOk = scanI2C();
@@ -67,16 +93,34 @@ void setup() {
     oled.drawLine(0, 10, 127, 10, SSD1306_WHITE);
     oled.setCursor(0, 20);
     oled.printf("OLED 0x%02X: OK", OLED_ADDR);
-    oled.setCursor(0, 34);
-    oled.println("Tes LED berjalan");
     oled.display();
   } else {
     Serial.printf("[CHECK] OLED tidak merespon di 0x%02X, cek kabel atau ganti alamat\n", OLED_ADDR);
   }
 
-  testLedSequence();
+  testLedAndBuzzer();
+  Serial.println("[CHECK] tekan tombol GPIO 4 untuk tes buzzer, getarkan SW-420 untuk tes pulsa");
 }
 
 void loop() {
-  delay(500);
+  delay(200);
+
+  uint32_t pulses = 0;
+  portENTER_CRITICAL(&vibLock);
+  pulses = vibPulses;
+  vibPulses = 0;
+  portEXIT_CRITICAL(&vibLock);
+
+  bool btnPressed = (digitalRead(PIN_BUTTON) == LOW);
+  bool vibActive  = (pulses >= VIB_PULSE_THRESHOLD);
+
+  digitalWrite(PIN_BUZZER,     btnPressed ? BUZZER_ON_LEVEL : BUZZER_OFF_LEVEL);
+  digitalWrite(PIN_LED_GREEN,  vibActive ? LOW : HIGH);
+  digitalWrite(PIN_LED_YELLOW, vibActive ? HIGH : LOW);
+  digitalWrite(PIN_LED_RED,    btnPressed ? HIGH : LOW);
+
+  Serial.printf("[LIVE] sw420_lvl=%d pulsa=%u getar=%s tombol=%s\n",
+                digitalRead(PIN_VIB), (unsigned)pulses,
+                vibActive ? "YA" : "DIAM",
+                btnPressed ? "DITEKAN" : "LEPAS");
 }
