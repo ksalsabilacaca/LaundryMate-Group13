@@ -71,6 +71,50 @@ portMUX_TYPE pulseMux = portMUX_INITIALIZER_UNLOCKED;
 RTC_DATA_ATTR uint32_t bootCount = 0;
 uint32_t awakeWindowMs = IDLE_SLEEP_MS;
 
+// kirim event ke antrean dan kembalikan false kalau antrean sedang penuh
+bool postEvent(EventType type, const char* by = nullptr) {
+  if (eventQueue == nullptr) return false;
+  Event ev;
+  ev.type = type;
+  ev.by[0] = '\0';
+  if (by != nullptr) {
+    strlcpy(ev.by, by, sizeof(ev.by));
+  }
+  if (xQueueSend(eventQueue, &ev, 0) != pdTRUE) {
+    Serial.printf("[QUEUE] antrean event penuh, event=%u gagal masuk\n", (unsigned)type);
+    return false;
+  }
+  return true;
+}
+
+// minta loop untuk segera broadcast status terbaru ke mesh
+void requestPublish() {
+  if (txQueue == nullptr) return;
+  uint8_t flag = 1;
+  xQueueSend(txQueue, &flag, 0);
+}
+
+// bersihkan nama pembooking saat mesin balik kosong atau mulai siklus baru
+void resetReservation() {
+  info.reservedBy[0] = '\0';
+}
+
+// ISR pin SW-420, cukup tambah counter secepat mungkin
+void IRAM_ATTR onVibration() {
+  portENTER_CRITICAL_ISR(&pulseMux);
+  pulseCount++;
+  portEXIT_CRITICAL_ISR(&pulseMux);
+}
+
+// callback software timer RTOS, cukup kirim event ke antrean
+void doneTimerCb(TimerHandle_t) {
+  postEvent(EV_DONE_TIMER);
+}
+
+void reserveTimerCb(TimerHandle_t) {
+  postEvent(EV_RSV_TIMER);
+}
+
 void setup() {
   Serial.begin(115200);
 }
