@@ -106,6 +106,64 @@ void sendCommand(const Command& c) {
   Serial.println("[TX] " + out);
 }
 
+// pisahkan teks perintah BLE format M1:nama atau cancel:M1 jadi struct perintah
+bool parseBleCommand(const String& rawText, Command& out) {
+  String s = rawText;
+  s.trim();
+  int sep = s.indexOf(':');
+  if (sep < 1 || sep >= (int)s.length() - 1) return false;
+
+  String left  = s.substring(0, sep);
+  String right = s.substring(sep + 1);
+  left.trim();
+  right.trim();
+  if (left.length() == 0 || right.length() == 0) return false;
+
+  memset(&out, 0, sizeof(out));
+  if (left == "cancel" || left == "reset") {
+    strlcpy(out.cmd, left.c_str(), sizeof(out.cmd));
+    strlcpy(out.target, right.c_str(), sizeof(out.target));
+  } else {
+    strlcpy(out.cmd, "reserve", sizeof(out.cmd));
+    strlcpy(out.target, left.c_str(), sizeof(out.target));
+    strlcpy(out.by, right.c_str(), sizeof(out.by));
+  }
+  return true;
+}
+
+class ServerCb : public NimBLEServerCallbacks {
+  void onConnect(NimBLEServer*, NimBLEConnInfo&) override {
+    bleConnected = true;
+    Serial.println("[BLE] HP terhubung");
+  }
+
+  void onDisconnect(NimBLEServer*, NimBLEConnInfo&, int) override {
+    bleConnected = false;
+    Serial.println("[BLE] HP terputus, mulai advertising lagi");
+    NimBLEDevice::startAdvertising();
+  }
+};
+
+class BookCb : public NimBLECharacteristicCallbacks {
+  // callback ini jalan di task BLE, jadi jangan panggil mesh langsung, titip ke antrean
+  void onWrite(NimBLECharacteristic* ch, NimBLEConnInfo&) override {
+    NimBLEAttValue val = ch->getValue();
+    String text((const char*)val.data(), val.length());
+
+    Command cmd;
+    if (!parseBleCommand(text, cmd)) {
+      Serial.println("[BLE] format salah, pakai M1:Nama, cancel:M1, atau reset:M1");
+      return;
+    }
+
+    if (cmdQueue != nullptr && xQueueSend(cmdQueue, &cmd, 0) == pdTRUE) {
+      Serial.printf("[BLE] perintah masuk antrean: %s %s %s\n", cmd.cmd, cmd.target, cmd.by);
+    } else {
+      Serial.println("[BLE] antrean perintah penuh, silakan kirim ulang");
+    }
+  }
+};
+
 void setup() {
   Serial.begin(115200);
 }
