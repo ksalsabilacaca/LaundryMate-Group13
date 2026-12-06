@@ -20,3 +20,15 @@
 // ubah ke LOW dan HIGH kalau modul buzzer yg dibeli tipe aktif LOW
 #define BUZZER_ON_LEVEL  HIGH
 #define BUZZER_OFF_LEVEL LOW
+
+// batas jumlah mesin di tabel dan batas waktu deteksi OFFLINE saat aktif atau tidur
+#define MAX_MACHINES     4
+#define OFFLINE_MS       20000UL
+#define SLEEP_OFFLINE_MS 360000UL
+#define BLE_NOTIFY_MS    2000UL
+
+// identitas dan UUID BLE GATT untuk booking lewat aplikasi di HP
+#define BLE_NAME         "LaundryMate"
+#define SERVICE_UUID     "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
+#define STATUS_CHAR_UUID "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
+#define BOOK_CHAR_UUID   "6e400002-b5a3-f393-e0a9-e50e24dcca9e"
