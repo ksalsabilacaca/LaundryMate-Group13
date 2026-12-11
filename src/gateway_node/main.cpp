@@ -107,8 +107,39 @@ void publishGatewayStats() {
 
 void setup() {
   Serial.begin(115200);
+
+  mesh.setDebugMsgTypes(ERROR | STARTUP | CONNECTION);
+  mesh.init(MESH_PREFIX, MESH_PASSWORD, &userScheduler, MESH_PORT, WIFI_AP_STA, MESH_CHANNEL);
+  mesh.onReceive(&receivedCallback);
+  mesh.stationManual(STATION_SSID, STATION_PASSWORD);
+  mesh.setHostname(HOSTNAME);
+  mesh.setRoot(true);
+  mesh.setContainsRoot(true);
+
+  mqtt.setServer(MQTT_BROKER_IP, MQTT_PORT);
+  mqtt.setCallback(mqttCallback);
+  mqtt.setBufferSize(512);
+  // batasi timeout socket ke 3 detik biar gagal konek broker ga bikin mesh macet lama
+  mqtt.setSocketTimeout(3);
 }
 
 void loop() {
-  delay(100);
+  mesh.update();
+  mqtt.loop();
+
+  IPAddress ip = mesh.getStationIP();
+  if (ip != myIP) {
+    myIP = ip;
+    Serial.println("[WIFI] IP gateway berubah: " + myIP.toString());
+  }
+
+  if (myIP != IPAddress(0, 0, 0, 0) && !mqtt.connected()) {
+    reconnectMqtt();
+  }
+
+  static uint32_t lastStats = 0;
+  if (mqtt.connected() && millis() - lastStats > GATEWAY_STATS_MS) {
+    lastStats = millis();
+    publishGatewayStats();
+  }
 }
