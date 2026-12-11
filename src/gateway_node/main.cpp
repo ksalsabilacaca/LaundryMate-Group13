@@ -38,6 +38,37 @@ void receivedCallback(uint32_t from, String& msg) {
   }
 }
 
+// ubah perintah dari topik laundry/cmd/<id> jadi broadcast JSON ke jaringan mesh
+void mqttCallback(char* topic, byte* payload, unsigned int length) {
+  String topicStr(topic);
+  String payloadStr;
+  for (unsigned int i = 0; i < length; i++) {
+    payloadStr += (char)payload[i];
+  }
+  payloadStr.trim();
+
+  String target = topicStr.substring(topicStr.lastIndexOf('/') + 1);
+  String cmd = payloadStr;
+  String by = "";
+
+  int sep = payloadStr.indexOf(':');
+  if (sep > 0) {
+    cmd = payloadStr.substring(0, sep);
+    by  = payloadStr.substring(sep + 1);
+  }
+
+  JsonDocument doc;
+  doc["type"]   = "cmd";
+  doc["target"] = target;
+  doc["cmd"]    = cmd;
+  doc["by"]     = by;
+
+  String out;
+  serializeJson(doc, out);
+  mesh.sendBroadcast(out);
+  Serial.printf("[MQTT->MESH] %s\n", out.c_str());
+}
+
 void setup() {
   Serial.begin(115200);
 }
