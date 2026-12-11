@@ -1,0 +1,60 @@
+[
+  {
+    "id": "tab_lm",
+    "type": "tab",
+    "label": "LaundryMate",
+    "disabled": false,
+    "info": "Flow pemantau status mesin cuci, statistik pemakaian, notifikasi Telegram, dan perintah kontrol LaundryMate."
+  },
+  {
+    "id": "broker_lm",
+    "type": "mqtt-broker",
+    "name": "Mosquitto lokal",
+    "broker": "localhost",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "birthTopic": "",
+    "closeTopic": "",
+    "willTopic": ""
+  },
+  {
+    "id": "mqttIn",
+    "type": "mqtt in",
+    "z": "tab_lm",
+    "name": "status semua mesin",
+    "topic": "laundry/status/+",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "broker_lm",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 80,
+    "wires": [
+      [
+        "dbgRaw"
+      ]
+    ]
+  },
+  {
+    "id": "dbgRaw",
+    "type": "debug",
+    "z": "tab_lm",
+    "name": "raw status",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 380,
+    "y": 40,
+    "wires": []
+  }
+]
