@@ -69,6 +69,25 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
   Serial.printf("[MQTT->MESH] %s\n", out.c_str());
 }
 
+// sambungkan ulang ke broker MQTT tiap 5 detik lengkap dgan LWT online dan offline
+void reconnectMqtt() {
+  static uint32_t lastTry = 0;
+  if (millis() - lastTry < 5000) return;
+  lastTry = millis();
+
+  Serial.print("[MQTT] menyambung ke broker ");
+  if (mqtt.connect(MQTT_CLIENT_ID, TOPIC_GATEWAY "/online", 1, true, "0")) {
+    Serial.println("OK");
+    bool pubOk = mqtt.publish(TOPIC_GATEWAY "/online", "1", true);
+    bool subOk = mqtt.subscribe(TOPIC_CMD_SUB);
+    Serial.printf("[MQTT] online=%d subscribe=%d\n", pubOk ? 1 : 0, subOk ? 1 : 0);
+    // minta semua mesin kirim status terkini setelah gateway tersambung
+    mesh.sendBroadcast("{\"type\":\"cmd\",\"target\":\"*\",\"cmd\":\"ping\"}");
+  } else {
+    Serial.printf("gagal rc=%d\n", mqtt.state());
+  }
+}
+
 void setup() {
   Serial.begin(115200);
 }
