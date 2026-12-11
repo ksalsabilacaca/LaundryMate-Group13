@@ -88,6 +88,23 @@ void reconnectMqtt() {
   }
 }
 
+// kirim informasi jumlah node, memori heap, dan sinyal WiFi gateway ke broker
+void publishGatewayStats() {
+  JsonDocument doc;
+  doc["nodes"]   = (uint32_t)mesh.getNodeList().size();
+  doc["heap"]    = ESP.getFreeHeap();
+  doc["minHeap"] = ESP.getMinFreeHeap();
+  doc["msgs"]    = meshMsgCount;
+  doc["up"]      = millis() / 1000;
+  doc["rssi"]    = WiFi.RSSI();
+
+  String out;
+  serializeJson(doc, out);
+  if (!mqtt.publish(TOPIC_GATEWAY "/stats", out.c_str())) {
+    Serial.println("[MQTT] gagal publish statistik gateway");
+  }
+}
+
 void setup() {
   Serial.begin(115200);
 }
