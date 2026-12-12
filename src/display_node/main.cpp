@@ -275,8 +275,54 @@ void buzzerTask(void*) {
 
 void setup() {
   Serial.begin(115200);
+  pinMode(PIN_BUZZER, OUTPUT);
+  digitalWrite(PIN_BUZZER, BUZZER_OFF_LEVEL);
+  pinMode(PIN_ACK_BUTTON, INPUT_PULLUP);
+
+  Wire.begin(PIN_SDA, PIN_SCL);
+  oledReady = oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR);
+  if (!oledReady) {
+    Serial.println("[OLED] gagal init, cek kabel SDA SCL atau alamat I2C");
+  }
+
+  memset(slots, 0, sizeof(slots));
+  tableMutex = xSemaphoreCreateMutex();
+  alertQueue = xQueueCreate(8, sizeof(int));
+  cmdQueue   = xQueueCreate(8, sizeof(Command));
+
+  if (!tableMutex || !alertQueue || !cmdQueue) {
+    Serial.println("[ERR] gagal buat handle RTOS di display");
+    return;
+  }
+
+  mesh.setDebugMsgTypes(ERROR | STARTUP);
+  mesh.init(MESH_PREFIX, MESH_PASSWORD, &userScheduler, MESH_PORT, WIFI_AP_STA, MESH_CHANNEL);
+  mesh.setContainsRoot(true);
+  mesh.onReceive(&receivedCallback);
+
+  setupBLE();
+
+  if (oledReady) {
+    xTaskCreatePinnedToCore(displayTask, "oled", 4096, nullptr, 1, nullptr, 1);
+  }
+  xTaskCreatePinnedToCore(buzzerTask, "buzzer", 2048, nullptr, 2, nullptr, 1);
 }
 
 void loop() {
-  delay(100);
+  mesh.update();
+
+  Command cmd;
+  while (cmdQueue != nullptr && xQueueReceive(cmdQueue, &cmd, 0) == pdTRUE) {
+    sendCommand(cmd);
+  }
+
+  static uint32_t lastNotify = 0;
+  if (millis() - lastNotify > BLE_NOTIFY_MS) {
+    lastNotify = millis();
+    String summary = buildSummary();
+    statusChar->setValue((const uint8_t*)summary.c_str(), summary.length());
+    if (bleConnected) {
+      statusChar->notify();
+    }
+  }
 }
