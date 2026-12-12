@@ -168,6 +168,58 @@ void sensorTask(void*) {
   }
 }
 
+// task 2 di core 1 prioritas 2 sebagai satu satunya pemilik keputusan state mesin
+void stateTask(void*) {
+  Event ev;
+  for (;;) {
+    if (xQueueReceive(eventQueue, &ev, portMAX_DELAY) != pdTRUE) continue;
+
+    xSemaphoreTake(infoMutex, portMAX_DELAY);
+    MachineState oldState = info.state;
+    info.lastActivityMs = millis();
+
+    if (ev.type == EV_VIB_ON) info.vibrating = true;
+    if (ev.type == EV_VIB_OFF) info.vibrating = false;
+
+    switch (info.state) {
+      case ST_IDLE:
+        if (ev.type == EV_VIB_ON) {
+          info.state = ST_RUNNING;
+          info.runStartMs = millis();
+        } else if (ev.type == EV_CMD_RESERVE) {
+          info.state = ST_RESERVED;
+          strlcpy(info.reservedBy, ev.by, sizeof(info.reservedBy));
+          xTimerStart(reserveTimer, 0);
+        }
+        break;
+
+      case ST_RESERVED:
+        if (ev.type == EV_VIB_ON) {
+          xTimerStop(reserveTimer, 0);
+          info.state = ST_RUNNING;
+          info.runStartMs = millis();
+        } else if (ev.type == EV_CMD_CANCEL || ev.type == EV_RSV_TIMER || ev.type == EV_CMD_RESET) {
+          xTimerStop(reserveTimer, 0);
+          info.state = ST_IDLE;
+          resetReservation();
+        }
+        break;
+
+      default:
+        break;
+    }
+
+    bool changed = (oldState != info.state);
+    MachineState nowState = info.state;
+    xSemaphoreGive(infoMutex);
+
+    if (changed) {
+      Serial.printf("[STATE] %s -> %s\n", stateName(oldState), stateName(nowState));
+      requestPublish();
+    }
+  }
+}
+
 void setup() {
   Serial.begin(115200);
 }
