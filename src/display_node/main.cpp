@@ -210,39 +210,48 @@ String buildSummary() {
   return summary;
 }
 
+// gambar bagian judul paling atas dan indikator koneksi BLE di OLED
+void renderHeader() {
+  oled.setTextWrap(false);
+  oled.setTextSize(1);
+  oled.setTextColor(SSD1306_WHITE);
+  oled.setCursor(0, 0);
+  oled.printf("LaundryMate  %s", bleConnected ? "[BLE]" : "");
+  oled.drawLine(0, 10, 127, 10, SSD1306_WHITE);
+}
+
+// gambar satu baris status mesin supaya teks ga turun nimpa baris bawah
+void renderMachineRow(const Slot& s, int row) {
+  uint32_t age = millis() - s.lastSeen;
+
+  oled.setCursor(0, 14 + row * 12);
+  if (isSlotOffline(s)) {
+    oled.printf("%-3s OFFLINE", s.id);
+  } else if (strcmp(s.state, "RUNNING") == 0) {
+    uint32_t sec = s.runSec + (age / 1000);
+    oled.printf("%-3s JALAN %02u:%02u %s", s.id, (unsigned)(sec / 60), (unsigned)(sec % 60), s.rsv);
+  } else if (strcmp(s.state, "DONE") == 0) {
+    oled.printf("%-3s SELESAI! %s", s.id, s.rsv);
+  } else if (strcmp(s.state, "RESERVED") == 0) {
+    oled.printf("%-3s BOOK  %s", s.id, s.rsv);
+  } else if (strcmp(s.state, "SLEEP") == 0) {
+    oled.printf("%-3s KOSONG (zzz)", s.id);
+  } else {
+    oled.printf("%-3s KOSONG", s.id);
+  }
+}
+
 // task OLED di core 1 sebagai satu satunya pemilik bus I2C layar
 void displayTask(void*) {
   for (;;) {
     oled.clearDisplay();
-    oled.setTextWrap(false);
-    oled.setTextSize(1);
-    oled.setTextColor(SSD1306_WHITE);
-    oled.setCursor(0, 0);
-    oled.printf("LaundryMate  %s", bleConnected ? "[BLE]" : "");
-    oled.drawLine(0, 10, 127, 10, SSD1306_WHITE);
+    renderHeader();
 
     int row = 0;
     xSemaphoreTake(tableMutex, portMAX_DELAY);
     for (int i = 0; i < MAX_MACHINES; i++) {
       if (!slots[i].used) continue;
-      Slot& s = slots[i];
-      uint32_t age = millis() - s.lastSeen;
-
-      oled.setCursor(0, 14 + row * 12);
-      if (isSlotOffline(s)) {
-        oled.printf("%-3s OFFLINE", s.id);
-      } else if (strcmp(s.state, "RUNNING") == 0) {
-        uint32_t sec = s.runSec + (age / 1000);
-        oled.printf("%-3s JALAN %02u:%02u %s", s.id, (unsigned)(sec / 60), (unsigned)(sec % 60), s.rsv);
-      } else if (strcmp(s.state, "DONE") == 0) {
-        oled.printf("%-3s SELESAI! %s", s.id, s.rsv);
-      } else if (strcmp(s.state, "RESERVED") == 0) {
-        oled.printf("%-3s BOOK  %s", s.id, s.rsv);
-      } else if (strcmp(s.state, "SLEEP") == 0) {
-        oled.printf("%-3s KOSONG (zzz)", s.id);
-      } else {
-        oled.printf("%-3s KOSONG", s.id);
-      }
+      renderMachineRow(slots[i], row);
       row++;
     }
     xSemaphoreGive(tableMutex);
