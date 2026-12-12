@@ -42,3 +42,23 @@ flowchart LR
 | `machine_node` | 2 (`M1`, `M2`) | Deteksi getaran, jalankan state machine, kirim status ke mesh, terima perintah booking atau reset, dan masuk deep sleep saat idle |
 | `display_node` | 1 | Tampilkan status seluruh mesin di OLED, bunyikan buzzer saat ada mesin selesai, dan layani booking via BLE |
 | `gateway_node` | 1 | Berperan sebagai root mesh dan jembatan dua arah antara jaringan mesh dengan broker MQTT |
+
+### State Machine Tiap Mesin
+
+Setiap node mesin menerapkan state machine terpusat pada `stateTask` agar perubahan status selalu terurut dan bebas konflik antar task.
+
+```mermaid
+stateDiagram-v2
+  [*] --> IDLE
+  IDLE --> RESERVED: cmd reserve (BLE / Node-RED)
+  RESERVED --> IDLE: cancel / reserveTimer habis
+  RESERVED --> RUNNING: getaran terdeteksi
+  IDLE --> RUNNING: getaran terdeteksi
+  RUNNING --> RUNNING: diam sebentar -> doneTimer di-reset saat bergetar lagi
+  RUNNING --> DONE: diam terus selama debounce + DONE_TIMEOUT_MS
+  DONE --> IDLE: tombol ambil cucian / cmd reset saat diam
+  DONE --> RUNNING: langsung dipakai lagi
+  IDLE --> [*]: idle lama -> deep sleep (bangun saat bergetar)
+```
+
+Status `DONE` memakai software timer FreeRTOS karena mesin cuci sering berhenti sebentar saat fase rendam atau perpindahan bilas, setelah getaran berhenti stabil selama 2 detik (`VIB_OFF_SAMPLES`) hitung mundur `DONE_TIMEOUT_MS` selama 15 detik dimulai sehingga total jeda menjadi sekitar 17 detik, apabila getaran muncul lagi sebelum waktu habis maka timer langsung dibatalkan sehingga tidak menimbulkan notifikasi palsu.
