@@ -94,3 +94,21 @@ Seluruh pemanggilan `painlessMesh` hanya dijalankan di dalam Arduino `loop()` ka
 | Power Management | Mode deep sleep dengan bangun lewat `ext0` di GPIO 27 dan timer wake heartbeat |
 | MQTT dan IoT Platform | Jembatan Gateway, Mosquitto, Node-RED, pesan retained, LWT online/offline, statistik pemakaian, dan bot Telegram |
 | Mesh Networking | Jaringan `painlessMesh` empat node dengan gateway sebagai root bridge |
+
+---
+
+## 3. Daftar Komponen (BOM)
+
+| Komponen | Qty | Catatan |
+| --- | --- | --- |
+| ESP32 DevKit V1 (30/38 pin) | 4 | 2 machine node, 1 display node, 1 gateway node |
+| OLED 0.96 inch SSD1306 I2C (4 pin) | 1 | Alamat I2C default `0x3C` (VCC, GND, SCL, SDA) |
+| Sensor Getar SW-420 | 2 | Modul lengkap dengan potensiometer sensitivitas |
+| Buzzer Aktif | 1 | Tipe aktif, level nyala bisa diatur lewat `BUZZER_ON_LEVEL` |
+| LED 5mm (Hijau, Kuning, Merah) | 6 | 3 LED per machine node |
+| Resistor 220 Ohm | 6 | Pembatas arus untuk 6 LED |
+| Push Button 6x6mm | 3 | 2 tombol ambil cucian dan 1 tombol ACK buzzer |
+| Breadboard 400/830 titik | 3 | 2 untuk machine node dan 1 untuk display node |
+| Kabel Jumper M-M dan M-F | 2 set | Secukupnya untuk koneksi sensor, OLED, LED, dan tombol |
+| Kabel USB Data | 4 | Minimal kabel data untuk upload, saat demo boleh pakai adaptor/powerbank |
+| Simulator Getar Dinamo DC | 2 | 2 dinamo DC + holder baterai AA + saklar + beban eksentrik ringan di kotak miniatur |
