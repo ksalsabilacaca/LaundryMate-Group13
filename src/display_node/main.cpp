@@ -214,6 +214,7 @@ String buildSummary() {
 void displayTask(void*) {
   for (;;) {
     oled.clearDisplay();
+    oled.setTextWrap(false);
     oled.setTextSize(1);
     oled.setTextColor(SSD1306_WHITE);
     oled.setCursor(0, 0);
@@ -281,7 +282,9 @@ void setup() {
 
   Wire.begin(PIN_SDA, PIN_SCL);
   oledReady = oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR);
-  if (!oledReady) {
+  if (oledReady) {
+    oled.setTextWrap(false);
+  } else {
     Serial.println("[OLED] gagal init, cek kabel SDA SCL atau alamat I2C");
   }
 
