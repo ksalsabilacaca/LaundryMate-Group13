@@ -256,6 +256,23 @@ void displayTask(void*) {
   }
 }
 
+// task buzzer bunyi maksimal 10 bip saat ada mesin selesai, bisa dimatikan pakai tombol ACK
+void buzzerTask(void*) {
+  int idx = 0;
+  for (;;) {
+    if (xQueueReceive(alertQueue, &idx, portMAX_DELAY) != pdTRUE) continue;
+
+    for (int k = 0; k < 10; k++) {
+      digitalWrite(PIN_BUZZER, BUZZER_ON_LEVEL);
+      vTaskDelay(pdMS_TO_TICKS(150));
+      digitalWrite(PIN_BUZZER, BUZZER_OFF_LEVEL);
+      vTaskDelay(pdMS_TO_TICKS(350));
+      if (digitalRead(PIN_ACK_BUTTON) == LOW) break;
+    }
+    digitalWrite(PIN_BUZZER, BUZZER_OFF_LEVEL);
+  }
+}
+
 void setup() {
   Serial.begin(115200);
 }
