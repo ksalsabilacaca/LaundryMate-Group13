@@ -62,3 +62,35 @@ stateDiagram-v2
 ```
 
 Status `DONE` memakai software timer FreeRTOS karena mesin cuci sering berhenti sebentar saat fase rendam atau perpindahan bilas, setelah getaran berhenti stabil selama 2 detik (`VIB_OFF_SAMPLES`) hitung mundur `DONE_TIMEOUT_MS` selama 15 detik dimulai sehingga total jeda menjadi sekitar 17 detik, apabila getaran muncul lagi sebelum waktu habis maka timer langsung dibatalkan sehingga tidak menimbulkan notifikasi palsu.
+
+### Alur Task FreeRTOS di Machine Node
+
+```mermaid
+flowchart LR
+  ISR["ISR getaran"] -->|counter + spinlock| S["sensorTask (P3)"]
+  S -->|eventQueue| ST["stateTask (P2)"]
+  TM["software timers"] -->|eventQueue| ST
+  MR["mesh onReceive"] -->|eventQueue| ST
+  ST -->|txQueue| L["loop(): mesh.update + sendBroadcast"]
+  ST -. infoMutex .- LED["ledTask (P1)"]
+```
+
+Seluruh pemanggilan `painlessMesh` hanya dijalankan di dalam Arduino `loop()` karena library tersebut tidak thread-safe, sedangkan tiga task aplikasi (`sensorTask`, `stateTask`, `ledTask`) dipasang pada Core 1 dengan prioritas berbeda dan berkomunikasi melalui queue serta mutex sementara task driver WiFi bawaan ESP-IDF berjalan terpisah dari task aplikasi.
+
+---
+
+## 2. Pemetaan ke Modul Praktikum
+
+| Konsep Materi | Implementasi di LaundryMate |
+| --- | --- |
+| SMP / Multicore | Task aplikasi dipasang eksplisit ke Core 1 lewat `xTaskCreatePinnedToCore`, terpisah dari driver WiFi internal ESP-IDF |
+| Task Management | Pembagian `sensorTask`, `stateTask`, `ledTask`, `displayTask`, dan `buzzerTask` dengan prioritas berbeda |
+| Memory Management | Pemantauan `ESP.getFreeHeap()` dan `ESP.getMinFreeHeap()` ke broker MQTT serta alokasi stack per task |
+| Queue | Komunikasi asinkron lewat `eventQueue`, `txQueue`, `alertQueue`, dan `cmdQueue` |
+| Mutex dan Critical Section | Perlindungan data bersama dengan `infoMutex`, `tableMutex`, dan spinlock `portMUX_TYPE` untuk ISR |
+| Software Timer | `doneTimer` dan `reserveTimer` menggunakan `xTimerCreate`, `xTimerStart`, `xTimerReset`, dan `xTimerStop` |
+| Hardware Interrupt | ISR `CHANGE` pada pin GPIO 27 untuk menghitung pulsa sensor getar SW-420 |
+| BLE | NimBLE GATT Server v2 dengan characteristic `STATUS` (read/notify) dan `BOOK` (write) |
+| Power Management | Mode deep sleep dengan bangun lewat `ext0` di GPIO 27 dan timer wake heartbeat |
+| MQTT dan IoT Platform | Jembatan Gateway, Mosquitto, Node-RED, pesan retained, LWT online/offline, statistik pemakaian, dan bot Telegram |
+| Mesh Networking | Jaringan `painlessMesh` empat node dengan gateway sebagai root bridge |
