@@ -27,3 +27,18 @@ Kedua node mesin memakai rangkaian yang persis sama sehingga breadboard `M1` dan
 | LED Hijau (+ resistor 220 Ohm) | GPIO 18 | Menyala saat status `IDLE` |
 | LED Kuning (+ resistor 220 Ohm) | GPIO 19 | Berkedip saat `RESERVED`, menyala saat `RUNNING` |
 | LED Merah (+ resistor 220 Ohm) | GPIO 23 | Berkedip saat status `DONE` |
+
+## 3. Breadboard Display Node (`display`)
+
+Display node dipasang di lorong ruang cuci dengan satu layar OLED I2C, satu buzzer aktif, dan satu tombol ACK untuk mematikan alarm secara cepat.
+
+| Komponen | Pin ESP32 | Fungsi |
+| --- | --- | --- |
+| OLED SSD1306 VCC / GND | 3V3 / GND | Catu daya layar I2C |
+| OLED SSD1306 SDA / SCL | GPIO 21 / GPIO 22 | Jalur data dan clock I2C |
+| Buzzer Aktif (+) / (-) | GPIO 25 / GND | Alarm bunyi saat ada mesin selesai |
+| Push Button ACK | GPIO 4 ke GND | Mematikan alarm buzzer saat ditekan |
+
+## 4. Gateway Node (`gateway`)
+
+Gateway node tidak membutuhkan breadboard maupun komponen tambahan, cukup hubungkan langsung ke port USB laptop agar Serial Monitor bisa memantau alamat IP WiFi dan lalu lintas pesan MQTT.
