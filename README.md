@@ -12,3 +12,33 @@ Final Project IoT 2026 - Kelompok 13.
 | 4 | `2406487020` | Gorga Friedrik Simatupang |
 
 LaundryMate adalah sistem monitoring mesin cuci bersama untuk kos atau asrama berbasis ESP32 dan FreeRTOS, setiap mesin dipasangi ESP32 dan sensor getar SW-420 untuk mendeteksi status `IDLE`, `RESERVED`, `RUNNING`, dan `DONE`, status dikirim lewat `painlessMesh` menuju display OLED di lorong dan gateway MQTT, dari gateway data diteruskan ke Mosquitto dan Node-RED untuk tampilan statistik pemakaian serta notifikasi Telegram, pengguna juga dapat melakukan booking lewat BLE dari HP sementara mesin yang lama kosong otomatis masuk mode deep sleep.
+
+---
+
+## 1. Arsitektur Sistem
+
+Sistem dibagi menjadi empat board ESP32 agar beban radio WiFi, mesh, dan BLE tetap ringan serta mudah diuji per bagian.
+
+```mermaid
+flowchart LR
+  subgraph Mesh["painlessMesh (tanpa router)"]
+    M1["Machine Node M1<br/>SW-420 + LED + tombol"]
+    M2["Machine Node M2<br/>SW-420 + LED + tombol"]
+    D["Display Node<br/>OLED + buzzer + BLE"]
+    G["Gateway Node (root)<br/>mesh <-> MQTT"]
+  end
+  HP["HP (nRF Connect)"] -- BLE booking --> D
+  M1 <--> D
+  M2 <--> D
+  M1 <--> G
+  M2 <--> G
+  G -- WiFi STA --> R["Hotspot / Router"]
+  R --> B["Laptop: Mosquitto + Node-RED"]
+  B --> T["Telegram Bot"]
+```
+
+| Node | Jumlah | Tugas Utama |
+| --- | --- | --- |
+| `machine_node` | 2 (`M1`, `M2`) | Deteksi getaran, jalankan state machine, kirim status ke mesh, terima perintah booking atau reset, dan masuk deep sleep saat idle |
+| `display_node` | 1 | Tampilkan status seluruh mesin di OLED, bunyikan buzzer saat ada mesin selesai, dan layani booking via BLE |
+| `gateway_node` | 1 | Berperan sebagai root mesh dan jembatan dua arah antara jaringan mesh dengan broker MQTT |
