@@ -257,7 +257,22 @@ void displayTask(void*) {
   }
 }
 
-// task buzzer bunyi maksimal 10 bip saat ada mesin selesai, bisa dimatikan pakai tombol ACK
+// jeda sambil cek tombol ACK tiap 25 ms biar klik sebentar langsung mematikan alarm
+bool waitWithAck(uint32_t totalMs) {
+  uint32_t elapsed = 0;
+  while (elapsed < totalMs) {
+    if (digitalRead(PIN_ACK_BUTTON) == LOW) {
+      Serial.println("[BUZZER] tombol ACK ditekan, alarm dimatikan");
+      return true;
+    }
+    uint32_t step = (totalMs - elapsed > 25) ? 25 : (totalMs - elapsed);
+    vTaskDelay(pdMS_TO_TICKS(step));
+    elapsed += step;
+  }
+  return false;
+}
+
+// task buzzer bunyi maksimal 10 bip saat ada mesin selesai, langsung diam begitu ACK ditekan
 void buzzerTask(void*) {
   int idx = 0;
   for (;;) {
@@ -265,10 +280,9 @@ void buzzerTask(void*) {
 
     for (int k = 0; k < 10; k++) {
       digitalWrite(PIN_BUZZER, BUZZER_ON_LEVEL);
-      vTaskDelay(pdMS_TO_TICKS(150));
+      if (waitWithAck(150)) break;
       digitalWrite(PIN_BUZZER, BUZZER_OFF_LEVEL);
-      vTaskDelay(pdMS_TO_TICKS(350));
-      if (digitalRead(PIN_ACK_BUTTON) == LOW) break;
+      if (waitWithAck(350)) break;
     }
     digitalWrite(PIN_BUZZER, BUZZER_OFF_LEVEL);
   }
@@ -323,9 +337,11 @@ void loop() {
   if (millis() - lastNotify > BLE_NOTIFY_MS) {
     lastNotify = millis();
     String summary = buildSummary();
-    statusChar->setValue((const uint8_t*)summary.c_str(), summary.length());
-    if (bleConnected) {
-      statusChar->notify();
+    if (statusChar != nullptr) {
+      statusChar->setValue((const uint8_t*)summary.c_str(), summary.length());
+      if (bleConnected) {
+        statusChar->notify();
+      }
     }
   }
 }
