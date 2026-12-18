@@ -322,6 +322,36 @@ void changedConnectionCallback() {
   requestPublish();
 }
 
+// cek apakah kondisi aman buat tidur, batalkan kalau ada getaran atau perintah baru
+void goToDeepSleep() {
+  Serial.println("[PWR] mesin IDLE lama, menyiapkan mode deep sleep");
+  publishStatus("SLEEP");
+
+  uint32_t startWait = millis();
+  while (millis() - startWait < 500) {
+    mesh.update();
+    if (uxQueueMessagesWaiting(eventQueue) > 0) {
+      Serial.println("[PWR] deep sleep dibatalkan karna ada event baru masuk");
+      requestPublish();
+      return;
+    }
+    xSemaphoreTake(infoMutex, portMAX_DELAY);
+    bool stillSafe = (info.state == ST_IDLE && !info.vibrating);
+    xSemaphoreGive(infoMutex);
+    if (!stillSafe) {
+      Serial.println("[PWR] deep sleep dibatalkan karna status mesin berubah");
+      requestPublish();
+      return;
+    }
+  }
+  mesh.stop();
+
+  int wakeLevel = (VIB_IDLE_LEVEL == LOW) ? 1 : 0;
+  esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_VIB, wakeLevel);
+  esp_sleep_enable_timer_wakeup((uint64_t)SLEEP_TIMER_S * 1000000ULL);
+  esp_deep_sleep_start();
+}
+
 void setup() {
   Serial.begin(115200);
 }
