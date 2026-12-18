@@ -168,3 +168,15 @@ Flash `machine_m2` ke board mesin kedua dan `display` ke board lorong, dalam sek
 
 ### Langkah 5: Pengujian Booking BLE dari HP
 Buka aplikasi nRF Connect di HP lalu hubungkan ke perangkat `LaundryMate`, aktifkan notifikasi pada characteristic `...0003` (`STATUS`) untuk melihat ringkasan status tiap 2 detik, kemudian tulis teks UTF-8 `M1:Zulfahmi` pada characteristic `...0002` (`BOOK`) sehingga M1 masuk status `RESERVED`, tunggu 60 detik untuk menguji timer habis atau kirim `cancel:M1`.
+
+### Langkah 6: Gateway Node dan Broker MQTT
+Aktifkan hotspot HP dengan channel WiFi yang sama dengan `MESH_CHANNEL` di semua file `config.h`, sambungkan laptop ke hotspot tersebut lalu cek IP laptop dan isikan ke `MQTT_BROKER_IP`, `STATION_SSID`, dan `STATION_PASSWORD` di `src/gateway_node/config.h`, setelah flash `gateway` pastikan topik `laundry/status/M1`, `laundry/status/M2`, `laundry/gateway/online`, dan `laundry/gateway/stats` masuk ke broker Mosquitto.
+
+### Langkah 7: Node-RED, Statistik Pemakaian, dan Telegram
+Impor `nodered/flows.json` ke Node-RED lalu klik Deploy, buat bot Telegram lewat BotFather dan ambil `chat_id` dari endpoint `getUpdates` lalu masukkan ke environment variable `TG_TOKEN` dan `TG_CHAT_ID` atau langsung pada node `siapkan Telegram`, statistik status, pembooking, jumlah siklus, dan total menit pemakaian tiap mesin langsung tampil pada panel Debug Node-RED serta dapat dikendalikan lewat tombol inject.
+
+### Langkah 8: Uji Power Management (Deep Sleep)
+Kembalikan `ENABLE_DEEP_SLEEP 1` pada `src/machine_node/config.h` lalu upload ulang, diamkan mesin selama 45 detik hingga OLED menampilkan `KOSONG (zzz)` dan board masuk deep sleep, nyalakan dinamo DC untuk membangunkan board lewat `ext0` di GPIO 27 hingga bergabung kembali ke mesh dan masuk status `RUNNING`.
+
+### Langkah 9: Pengujian Menyeluruh dan Dokumentasi
+Jalankan sembilan skenario uji secara berurutan, dokumentasikan foto rangkaian miniatur mesin cuci, tangkapan layar Serial Monitor, OLED, nRF Connect, panel Debug Node-RED, serta notifikasi Telegram untuk laporan akhir dan presentasi.
