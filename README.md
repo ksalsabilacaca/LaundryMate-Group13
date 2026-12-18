@@ -147,3 +147,24 @@ Pada sisi laptop, jalankan broker Mosquitto memakai file konfigurasi lokal yang 
 ```bash
 mosquitto -c docs/mosquitto.conf -v
 ```
+
+---
+
+## 5. Langkah Pengerjaan Bertahap
+
+Setiap tahap sebaiknya diuji sampai berhasil sebelum pindah ke tahap berikutnya agar masalah kabel dan masalah kode mudah dipisahkan, panduan ceklis lengkap juga dicatat di `docs/test-checklist.md`.
+
+### Langkah 1: Uji Komponen Awal dengan 1 ESP32
+Flash environment `hardware_check` ke satu ESP32 lalu buka Serial Monitor `115200`, pastikan alamat OLED `0x3C` terdeteksi, tiga LED berkedip bergantian, tombol `GPIO 4` membunyikan buzzer saat ditekan lalu diam saat dilepas, dan getaran SW-420 memunculkan angka pulsa di layar OLED maupun Serial.
+
+### Langkah 2: Kalibrasi Sensor Getar SW-420
+Flash environment `sw420_calibrate` lalu tempel SW-420 pada kotak miniatur dengan dinamo DC, catat nilai `level` saat diam ke `VIB_IDLE_LEVEL` di `src/machine_node/config.h` dan atur `VIB_PULSE_THRESHOLD` di bawah angka pulsa saat dinamo menyala sambil memutar potensiometer biru jika perlu.
+
+### Langkah 3: Uji Machine Node Standalone
+Set sementara `ENABLE_DEEP_SLEEP 0` di `src/machine_node/config.h` lalu flash `machine_m1`, nyalakan dinamo 3 detik hingga status berubah `IDLE -> RUNNING`, matikan 5 detik lalu nyalakan lagi untuk memastikan `doneTimer` ter-reset, kemudian matikan total sekitar 17 detik (2 detik debounce diam dan 15 detik timer) sampai `DONE` lalu tekan tombol `GPIO 4` agar kembali `IDLE`.
+
+### Langkah 4: Integrasi Mesh (M1 + M2 + Display)
+Flash `machine_m2` ke board mesin kedua dan `display` ke board lorong, dalam sekitar 10 detik layar OLED akan menampilkan baris `M1` dan `M2`, uji getaran sampai `SELESAI!` agar buzzer berbunyi lalu tekan tombol ACK sekali untuk mematikan alarm, cabut M2 untuk memverifikasi status `OFFLINE` setelah 20 detik.
+
+### Langkah 5: Pengujian Booking BLE dari HP
+Buka aplikasi nRF Connect di HP lalu hubungkan ke perangkat `LaundryMate`, aktifkan notifikasi pada characteristic `...0003` (`STATUS`) untuk melihat ringkasan status tiap 2 detik, kemudian tulis teks UTF-8 `M1:Zulfahmi` pada characteristic `...0002` (`BOOK`) sehingga M1 masuk status `RESERVED`, tunggu 60 detik untuk menguji timer habis atau kirim `cancel:M1`.
