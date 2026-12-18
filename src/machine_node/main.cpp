@@ -271,6 +271,57 @@ void ledTask(void*) {
   }
 }
 
+// susun status mesin ke format JSON trus kirim broadcast ke semua node mesh
+void publishStatus(const char* overrideState = nullptr) {
+  JsonDocument doc;
+
+  xSemaphoreTake(infoMutex, portMAX_DELAY);
+  doc["type"]  = "status";
+  doc["id"]    = NODE_ID;
+  doc["state"] = (overrideState != nullptr) ? overrideState : stateName(info.state);
+  doc["vib"]   = info.vibLevel;
+  doc["rsv"]   = info.reservedBy;
+  doc["run"]   = (info.state == ST_RUNNING) ? (millis() - info.runStartMs) / 1000 : 0;
+  xSemaphoreGive(infoMutex);
+
+  doc["up"]   = millis() / 1000;
+  doc["heap"] = ESP.getFreeHeap();
+
+  String out;
+  serializeJson(doc, out);
+  mesh.sendBroadcast(out);
+  Serial.println("[TX] " + out);
+}
+
+// terima perintah dari display atau gateway lewat jaringan mesh
+void receivedCallback(uint32_t from, String& msg) {
+  JsonDocument doc;
+  if (deserializeJson(doc, msg)) return;
+
+  const char* type   = doc["type"] | "";
+  const char* target = doc["target"] | "";
+  if (strcmp(type, "cmd") != 0) return;
+  if (strcmp(target, NODE_ID) != 0 && strcmp(target, "*") != 0) return;
+
+  const char* cmd = doc["cmd"] | "";
+  Serial.printf("[RX] cmd=%s dari node %u\n", cmd, (unsigned)from);
+
+  if (strcmp(cmd, "reserve") == 0) {
+    postEvent(EV_CMD_RESERVE, doc["by"] | "anon");
+  } else if (strcmp(cmd, "cancel") == 0) {
+    postEvent(EV_CMD_CANCEL);
+  } else if (strcmp(cmd, "reset") == 0) {
+    postEvent(EV_CMD_RESET);
+  } else if (strcmp(cmd, "ping") == 0) {
+    requestPublish();
+  }
+}
+
+void changedConnectionCallback() {
+  Serial.printf("[MESH] jumlah node terhubung: %u\n", (unsigned)mesh.getNodeList().size());
+  requestPublish();
+}
+
 void setup() {
   Serial.begin(115200);
 }
