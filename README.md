@@ -210,3 +210,65 @@ Jalankan sembilan skenario uji secara berurutan, dokumentasikan foto rangkaian m
 | Status `RUNNING` dan `IDLE` kedip cepat | Threshold terlalu rendah, naikkan `VIB_PULSE_THRESHOLD` atau putar potensiometer SW-420 |
 | Pesan booking BLE tidak direspons mesin | Mesin sedang masuk deep sleep, perpanjang `IDLE_SLEEP_MS` saat demo booking atau bangunkan mesin dulu |
 | Upload putus di tengah jalan | Gunakan kabel USB data yang baik dan pastikan `upload_speed = 460800` |
+
+---
+
+## 8. Pembagian Peran Kelompok
+
+| Anggota | Fokus Utama |
+| --- | --- |
+| Salsabila Maharani Mumtaz (`2406348156`) | Setup repo dan PlatformIO, firmware `display_node` (OLED, buzzer ACK responsif, NimBLE GATT) |
+| Zulfahmi Fajri (`2406345425`) | Tool `sw420_calibrate` dan `hardware_check`, firmware `machine_node` (ISR, state machine, timer, deep sleep) |
+| Reyhan Batara (`2406348950`) | Firmware `gateway_node` (root mesh, MQTT bridge, LWT, heap stats), `mosquitto.conf`, dan `nodered/flows.json` |
+| Gorga Friedrik Simatupang (`2406487020`) | Dokumentasi `README.md`, `docs/wiring-guide.md`, `docs/test-checklist.md`, integrasi miniatur dan pengujian |
+
+---
+
+## 9. Struktur Repository
+
+```text
+LaundryMate-Group13/
+├── platformio.ini
+├── README.md
+├── src/
+│   ├── machine_node/
+│   │   ├── config.h
+│   │   └── main.cpp
+│   ├── display_node/
+│   │   ├── config.h
+│   │   └── main.cpp
+│   ├── gateway_node/
+│   │   ├── config.h
+│   │   └── main.cpp
+│   └── tools/
+│       ├── sw420_calibrate/
+│       │   └── main.cpp
+│       └── hardware_check/
+│           └── main.cpp
+├── docs/
+│   ├── mosquitto.conf
+│   ├── wiring-guide.md
+│   └── test-checklist.md
+└── nodered/
+    └── flows.json
+```
+
+---
+
+## 10. Protokol Pesan Mesh dan MQTT
+
+Format pesan broadcast JSON di dalam jaringan `painlessMesh` memakai struktur berikut.
+
+```json
+{"type":"status","id":"M1","state":"RUNNING","vib":7,"rsv":"Zulfahmi","run":125,"up":340,"heap":182340}
+{"type":"cmd","target":"M1","cmd":"reserve","by":"Zulfahmi"}
+```
+
+Daftar topik MQTT yang dipakai antara `gateway_node`, broker Mosquitto, dan Node-RED dirangkum pada tabel berikut.
+
+| Topik MQTT | Arah | Format Isi |
+| --- | --- | --- |
+| `laundry/status/<id>` | Gateway ke Broker (retained) | Payload JSON status mesin di atas |
+| `laundry/cmd/<id>` | Node-RED ke Gateway | `reserve:Nama`, `cancel`, `reset`, atau `ping` |
+| `laundry/gateway/online` | Gateway (LWT) | `1` saat aktif, `0` saat terputus |
+| `laundry/gateway/stats` | Gateway ke Broker | `{"nodes","heap","minHeap","msgs","up","rssi"}` |
