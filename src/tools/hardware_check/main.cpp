@@ -65,6 +65,33 @@ void testLedAndBuzzer() {
   digitalWrite(PIN_BUZZER, BUZZER_OFF_LEVEL);
 }
 
+// tampilkan bacaan sensor dan tombol secara konsisten dgan LED di OLED
+void drawCheckScreen(int vibLevel, uint32_t pulses, bool vibActive, bool btnPressed) {
+  if (!oledReady) return;
+  oled.clearDisplay();
+  oled.setTextSize(1);
+  oled.setTextColor(SSD1306_WHITE);
+  oled.setCursor(0, 0);
+  oled.println("LaundryMate HW Check");
+  oled.drawLine(0, 10, 127, 10, SSD1306_WHITE);
+
+  oled.setCursor(0, 16);
+  oled.printf("SW-420 lvl : %d", vibLevel);
+  oled.setCursor(0, 28);
+  oled.printf("Pulsa/200ms: %u", (unsigned)pulses);
+  oled.setCursor(0, 40);
+  oled.printf("Tombol     : %s", btnPressed ? "TEKAN" : "LEPAS");
+  oled.setCursor(0, 52);
+  if (btnPressed) {
+    oled.print("Status: BUZZER+MERAH");
+  } else if (vibActive) {
+    oled.print("Status: GETAR+KUNING");
+  } else {
+    oled.print("Status: DIAM+HIJAU");
+  }
+  oled.display();
+}
+
 void setup() {
   Serial.begin(115200);
   delay(500);
@@ -85,15 +112,7 @@ void setup() {
   if (addrOk && oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR)) {
     oledReady = true;
     oled.setTextWrap(false);
-    oled.clearDisplay();
-    oled.setTextSize(1);
-    oled.setTextColor(SSD1306_WHITE);
-    oled.setCursor(0, 0);
-    oled.println("LaundryMate Check");
-    oled.drawLine(0, 10, 127, 10, SSD1306_WHITE);
-    oled.setCursor(0, 20);
-    oled.printf("OLED 0x%02X: OK", OLED_ADDR);
-    oled.display();
+    drawCheckScreen(digitalRead(PIN_VIB), 0, false, false);
   } else {
     Serial.printf("[CHECK] OLED tidak merespon di 0x%02X, cek kabel atau ganti alamat\n", OLED_ADDR);
   }
@@ -111,6 +130,7 @@ void loop() {
   vibPulses = 0;
   portEXIT_CRITICAL(&vibLock);
 
+  int vibLevel    = digitalRead(PIN_VIB);
   bool btnPressed = (digitalRead(PIN_BUTTON) == LOW);
   bool vibActive  = (pulses >= VIB_PULSE_THRESHOLD);
 
@@ -119,8 +139,9 @@ void loop() {
   digitalWrite(PIN_LED_YELLOW, vibActive ? HIGH : LOW);
   digitalWrite(PIN_LED_RED,    btnPressed ? HIGH : LOW);
 
+  drawCheckScreen(vibLevel, pulses, vibActive, btnPressed);
   Serial.printf("[LIVE] sw420_lvl=%d pulsa=%u getar=%s tombol=%s\n",
-                digitalRead(PIN_VIB), (unsigned)pulses,
+                vibLevel, (unsigned)pulses,
                 vibActive ? "YA" : "DIAM",
                 btnPressed ? "DITEKAN" : "LEPAS");
 }
