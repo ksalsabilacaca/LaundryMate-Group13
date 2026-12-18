@@ -42,3 +42,14 @@ Display node dipasang di lorong ruang cuci dengan satu layar OLED I2C, satu buzz
 ## 4. Gateway Node (`gateway`)
 
 Gateway node tidak membutuhkan breadboard maupun komponen tambahan, cukup hubungkan langsung ke port USB laptop agar Serial Monitor bisa memantau alamat IP WiFi dan lalu lintas pesan MQTT.
+
+## 5. Rangkaian Simulator Getar Dinamo DC dan Miniatur Mesin
+
+Simulator getar dibuat terpisah dari daya ESP32 agar lonjakan arus motor DC tidak menyebabkan board restart, cukup sambungkan holder baterai AA secara seri dengan saklar dan dinamo DC lalu tempelkan beban ringan tidak simetris seperti potongan penghapus atau tutup botol kecil di poros dinamo supaya menghasilkan getaran stabil.
+
+| Bagian Simulator | Bahan Sederhana | Cara Pasang |
+| --- | --- | --- |
+| Sumber getar | 2 dinamo DC + baterai AA + saklar | Tempelkan beban kecil miring di as poros dinamo |
+| Bodi miniatur mesin | 2 kotak kardus tipis atau wadah plastik tipis | Tempel gambar pintu mesin cuci di sisi depan |
+| Posisi dinamo DC | Dinding dalam kotak bagian samping | Rekatkan dengan double tape busa atau lem tembak |
+| Posisi SW-420 | Dinding luar kotak sisi samping | Tempel rapat agar getaran terbaca jelas dan trimpot mudah diputar |
