@@ -115,6 +115,15 @@ void reserveTimerCb(TimerHandle_t) {
   postEvent(EV_RSV_TIMER);
 }
 
+// ubah kode bangun ESP32 jadi label singkat biar enak dibaca di serial monitor
+const char* wakeCauseName(esp_sleep_wakeup_cause_t cause) {
+  switch (cause) {
+    case ESP_SLEEP_WAKEUP_EXT0:  return "GETARAN_EXT0";
+    case ESP_SLEEP_WAKEUP_TIMER: return "TIMER_HEARTBEAT";
+    default:                     return "POWER_ON";
+  }
+}
+
 // task 1 di core 1 prioritas 3 untuk sampling pulsa SW-420 dan baca tombol
 void sensorTask(void*) {
   uint8_t onStreak = 0;
@@ -190,6 +199,8 @@ void stateTask(void*) {
           info.state = ST_RESERVED;
           strlcpy(info.reservedBy, ev.by, sizeof(info.reservedBy));
           xTimerStart(reserveTimer, 0);
+          Serial.printf("[TIMER] booking atas nama %s aktif %lu detik\n",
+                        info.reservedBy, (unsigned long)(RESERVE_TIMEOUT_MS / 1000));
         }
         break;
 
@@ -209,9 +220,12 @@ void stateTask(void*) {
         if (ev.type == EV_VIB_OFF) {
           // mesin diam, mulai hitung mundur DONE biar ga ketipu jeda rendam atau bilas
           xTimerReset(doneTimer, 0);
+          Serial.printf("[TIMER] getaran berhenti, hitung mundur %lu detik dimulai\n",
+                        (unsigned long)(DONE_TIMEOUT_MS / 1000));
         } else if (ev.type == EV_VIB_ON) {
           // mesin bergetar lagi sebelum timer habis, batalkan hitung mundur
           xTimerStop(doneTimer, 0);
+          Serial.println("[TIMER] getaran lanjut lagi, timer DONE dibatalkan");
         } else if (ev.type == EV_DONE_TIMER && !info.vibrating) {
           info.state = ST_DONE;
         } else if (ev.type == EV_CMD_RESET) {
@@ -357,7 +371,7 @@ void setup() {
   bootCount++;
 
   esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
-  Serial.printf("\n[BOOT] %s boot ke-%u, wake cause=%d\n", NODE_ID, (unsigned)bootCount, (int)cause);
+  Serial.printf("\n[BOOT] %s boot ke-%u, wake=%s (%d)\n", NODE_ID, (unsigned)bootCount, wakeCauseName(cause), (int)cause);
   awakeWindowMs = (cause == ESP_SLEEP_WAKEUP_TIMER) ? 15000UL : IDLE_SLEEP_MS;
 
   pinMode(PIN_VIB, INPUT);
