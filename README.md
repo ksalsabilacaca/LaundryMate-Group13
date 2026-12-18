@@ -180,3 +180,33 @@ Kembalikan `ENABLE_DEEP_SLEEP 1` pada `src/machine_node/config.h` lalu upload ul
 
 ### Langkah 9: Pengujian Menyeluruh dan Dokumentasi
 Jalankan sembilan skenario uji secara berurutan, dokumentasikan foto rangkaian miniatur mesin cuci, tangkapan layar Serial Monitor, OLED, nRF Connect, panel Debug Node-RED, serta notifikasi Telegram untuk laporan akhir dan presentasi.
+
+---
+
+## 6. Skenario Pengujian
+
+| No | Skenario | Hasil yang Diharapkan |
+| --- | --- | --- |
+| 1 | Mesin digetarkan minimal 2 detik | `IDLE -> RUNNING` tampil di LED, OLED, MQTT, dan Node-RED |
+| 2 | Getaran berhenti 5 detik lalu lanjut lagi | Tetap `RUNNING` karena `doneTimer` dibatalkan |
+| 3 | Getaran berhenti sekitar 17 detik | Berubah ke `DONE`, buzzer bunyi, siklus bertambah satu, notifikasi Telegram terkirim |
+| 4 | Tombol ACK ditekan sebentar saat alarm bunyi | Buzzer langsung diam dalam sekali tekan |
+| 5 | Booking via BLE (`M1:Zulfahmi`) saat `IDLE` | Status `RESERVED`, nama tampil di OLED tanpa menimpa baris bawah |
+| 6 | Booking tidak dipakai selama 60 detik | Kembali ke `IDLE` otomatis lewat `reserveTimer` |
+| 7 | Perintah dari Node-RED dan uji `reset` saat motor aktif | Perintah sampai ke mesin lewat gateway, dan `reset` saat bergetar tidak mengubah status jadi `IDLE` |
+| 8 | Satu machine node dicabut | OLED menampilkan `OFFLINE` setelah 20 detik sementara node lain normal |
+| 9 | Gateway dicabut dan mesin idle 45 detik | LWT `laundry/gateway/online` jadi `0`, mesin masuk deep sleep lalu bangun saat bergetar |
+
+---
+
+## 7. Troubleshooting
+
+| Gejala | Penyebab dan Solusi |
+| --- | --- |
+| Gateway dapat IP namun node lain tidak masuk mesh | Channel hotspot tidak sama dengan `MESH_CHANNEL`, samakan nilai channel di semua `config.h` |
+| Upload gagal atau teks `Sketch too big` | Pastikan `board_build.partitions = huge_app.csv` aktif di `platformio.ini` |
+| OLED tidak menyala | Cek hasil scan I2C dari `hardware_check`, jika muncul `0x3D` ubah `OLED_ADDR` di `config.h` |
+| Buzzer bunyi terus saat tidak alarm | Modul buzzer bertipe aktif LOW, tukar `BUZZER_ON_LEVEL` menjadi `LOW` dan `BUZZER_OFF_LEVEL` menjadi `HIGH` |
+| Status `RUNNING` dan `IDLE` kedip cepat | Threshold terlalu rendah, naikkan `VIB_PULSE_THRESHOLD` atau putar potensiometer SW-420 |
+| Pesan booking BLE tidak direspons mesin | Mesin sedang masuk deep sleep, perpanjang `IDLE_SLEEP_MS` saat demo booking atau bangunkan mesin dulu |
+| Upload putus di tengah jalan | Gunakan kabel USB data yang baik dan pastikan `upload_speed = 460800` |
