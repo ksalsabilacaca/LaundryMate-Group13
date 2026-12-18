@@ -202,5 +202,139 @@
     "x": 420,
     "y": 220,
     "wires": []
+  },
+  {
+    "id": "injRes",
+    "type": "inject",
+    "z": "tab_lm",
+    "name": "Booking M1 (Zulfahmi)",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "laundry/cmd/M1",
+    "payload": "reserve:Zulfahmi",
+    "payloadType": "str",
+    "x": 180,
+    "y": 300,
+    "wires": [
+      [
+        "mqttOut"
+      ]
+    ]
+  },
+  {
+    "id": "injCan",
+    "type": "inject",
+    "z": "tab_lm",
+    "name": "Batal booking M1",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "laundry/cmd/M1",
+    "payload": "cancel",
+    "payloadType": "str",
+    "x": 180,
+    "y": 340,
+    "wires": [
+      [
+        "mqttOut"
+      ]
+    ]
+  },
+  {
+    "id": "injRst",
+    "type": "inject",
+    "z": "tab_lm",
+    "name": "Reset M1",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "laundry/cmd/M1",
+    "payload": "reset",
+    "payloadType": "str",
+    "x": 180,
+    "y": 380,
+    "wires": [
+      [
+        "mqttOut"
+      ]
+    ]
+  },
+  {
+    "id": "injPing",
+    "type": "inject",
+    "z": "tab_lm",
+    "name": "Ping semua mesin",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "laundry/cmd/*",
+    "payload": "ping",
+    "payloadType": "str",
+    "x": 180,
+    "y": 420,
+    "wires": [
+      [
+        "mqttOut"
+      ]
+    ]
+  },
+  {
+    "id": "mqttOut",
+    "type": "mqtt out",
+    "z": "tab_lm",
+    "name": "kirim perintah ke gateway",
+    "topic": "",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "broker_lm",
+    "x": 450,
+    "y": 380,
+    "wires": []
   }
 ]
