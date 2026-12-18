@@ -291,6 +291,64 @@
     ]
   },
   {
+    "id": "injResM2",
+    "type": "inject",
+    "z": "tab_lm",
+    "name": "Booking M2 (Salsabila)",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "laundry/cmd/M2",
+    "payload": "reserve:Salsabila",
+    "payloadType": "str",
+    "x": 180,
+    "y": 420,
+    "wires": [
+      [
+        "mqttOut"
+      ]
+    ]
+  },
+  {
+    "id": "injRstM2",
+    "type": "inject",
+    "z": "tab_lm",
+    "name": "Reset M2",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "laundry/cmd/M2",
+    "payload": "reset",
+    "payloadType": "str",
+    "x": 180,
+    "y": 460,
+    "wires": [
+      [
+        "mqttOut"
+      ]
+    ]
+  },
+  {
     "id": "injPing",
     "type": "inject",
     "z": "tab_lm",
@@ -312,7 +370,7 @@
     "payload": "ping",
     "payloadType": "str",
     "x": 180,
-    "y": 420,
+    "y": 500,
     "wires": [
       [
         "mqttOut"
