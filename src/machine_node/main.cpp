@@ -205,7 +205,42 @@ void stateTask(void*) {
         }
         break;
 
-      default:
+      case ST_RUNNING:
+        if (ev.type == EV_VIB_OFF) {
+          // mesin diam, mulai hitung mundur DONE biar ga ketipu jeda rendam atau bilas
+          xTimerReset(doneTimer, 0);
+        } else if (ev.type == EV_VIB_ON) {
+          // mesin bergetar lagi sebelum timer habis, batalkan hitung mundur
+          xTimerStop(doneTimer, 0);
+        } else if (ev.type == EV_DONE_TIMER && !info.vibrating) {
+          info.state = ST_DONE;
+        } else if (ev.type == EV_CMD_RESET) {
+          // pertahankan RUNNING selama sensor masih bergetar biar mesin aktif ga terlihat kosong
+          if (info.vibrating) {
+            Serial.println("[STATE] reset diabaikan karna mesin masih bergetar");
+          } else {
+            xTimerStop(doneTimer, 0);
+            info.state = ST_IDLE;
+            resetReservation();
+          }
+        }
+        break;
+
+      case ST_DONE:
+        if (ev.type == EV_BUTTON || ev.type == EV_CMD_RESET) {
+          if (info.vibrating) {
+            info.state = ST_RUNNING;
+            info.runStartMs = millis();
+            resetReservation();
+          } else {
+            info.state = ST_IDLE;
+            resetReservation();
+          }
+        } else if (ev.type == EV_VIB_ON) {
+          info.state = ST_RUNNING;
+          info.runStartMs = millis();
+          resetReservation();
+        }
         break;
     }
 
