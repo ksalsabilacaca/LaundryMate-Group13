@@ -354,8 +354,76 @@ void goToDeepSleep() {
 
 void setup() {
   Serial.begin(115200);
+  bootCount++;
+
+  esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
+  Serial.printf("\n[BOOT] %s boot ke-%u, wake cause=%d\n", NODE_ID, (unsigned)bootCount, (int)cause);
+  awakeWindowMs = (cause == ESP_SLEEP_WAKEUP_TIMER) ? 15000UL : IDLE_SLEEP_MS;
+
+  pinMode(PIN_VIB, INPUT);
+  pinMode(PIN_BUTTON, INPUT_PULLUP);
+  pinMode(PIN_LED_GREEN, OUTPUT);
+  pinMode(PIN_LED_YELLOW, OUTPUT);
+  pinMode(PIN_LED_RED, OUTPUT);
+
+  memset(&info, 0, sizeof(info));
+  info.state = ST_IDLE;
+  info.vibrating = false;
+  info.lastActivityMs = millis();
+
+  eventQueue   = xQueueCreate(16, sizeof(Event));
+  txQueue      = xQueueCreate(8, sizeof(uint8_t));
+  infoMutex    = xSemaphoreCreateMutex();
+  doneTimer    = xTimerCreate("done", pdMS_TO_TICKS(DONE_TIMEOUT_MS), pdFALSE, nullptr, doneTimerCb);
+  reserveTimer = xTimerCreate("rsv",  pdMS_TO_TICKS(RESERVE_TIMEOUT_MS), pdFALSE, nullptr, reserveTimerCb);
+
+  if (!eventQueue || !txQueue || !infoMutex || !doneTimer || !reserveTimer) {
+    Serial.println("[ERR] gagal buat handle RTOS, restart board atau cek RAM");
+    return;
+  }
+
+  attachInterrupt(digitalPinToInterrupt(PIN_VIB), onVibration, CHANGE);
+
+  mesh.setDebugMsgTypes(ERROR | STARTUP);
+  mesh.init(MESH_PREFIX, MESH_PASSWORD, &userScheduler, MESH_PORT, WIFI_AP_STA, MESH_CHANNEL);
+  mesh.setContainsRoot(true);
+  mesh.onReceive(&receivedCallback);
+  mesh.onChangedConnections(&changedConnectionCallback);
+
+  // tiga task aplikasi dipasang di core 1 dgan prioritas berbeda
+  xTaskCreatePinnedToCore(sensorTask, "sensor", 3072, nullptr, 3, nullptr, 1);
+  xTaskCreatePinnedToCore(stateTask,  "state",  4096, nullptr, 2, nullptr, 1);
+  xTaskCreatePinnedToCore(ledTask,    "led",    2048, nullptr, 1, nullptr, 1);
 }
 
 void loop() {
-  delay(100);
+  mesh.update();
+
+  uint8_t req = 0;
+  bool needSend = false;
+  while (txQueue != nullptr && xQueueReceive(txQueue, &req, 0) == pdTRUE) {
+    needSend = true;
+  }
+
+  static uint32_t lastBeat = 0;
+  if (millis() - lastBeat > HEARTBEAT_MS) {
+    lastBeat = millis();
+    needSend = true;
+  }
+
+  if (needSend) {
+    publishStatus();
+  }
+
+#if ENABLE_DEEP_SLEEP
+  // deep sleep cuma jalan pas IDLE, tidak bergetar, dan tidak ada antrean event tertunda
+  xSemaphoreTake(infoMutex, portMAX_DELAY);
+  bool canSleep = (info.state == ST_IDLE && !info.vibrating);
+  uint32_t quietFor = millis() - info.lastActivityMs;
+  xSemaphoreGive(infoMutex);
+
+  if (canSleep && uxQueueMessagesWaiting(eventQueue) == 0 && quietFor > awakeWindowMs) {
+    goToDeepSleep();
+  }
+#endif
 }
