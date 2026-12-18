@@ -167,5 +167,40 @@
     "x": 1070,
     "y": 120,
     "wires": []
+  },
+  {
+    "id": "mqttGw",
+    "type": "mqtt in",
+    "z": "tab_lm",
+    "name": "statistik gateway",
+    "topic": "laundry/gateway/#",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "broker_lm",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 220,
+    "wires": [
+      [
+        "dbgGw"
+      ]
+    ]
+  },
+  {
+    "id": "dbgGw",
+    "type": "debug",
+    "z": "tab_lm",
+    "name": "monitor heap dan online gateway",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 420,
+    "y": 220,
+    "wires": []
   }
 ]
