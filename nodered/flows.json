@@ -77,6 +77,7 @@
         "dbgTable"
       ],
       [
+        "fnTg",
         "dbgAlert"
       ]
     ]
@@ -107,6 +108,64 @@
     "targetType": "msg",
     "x": 630,
     "y": 160,
+    "wires": []
+  },
+  {
+    "id": "fnTg",
+    "type": "function",
+    "z": "tab_lm",
+    "name": "siapkan Telegram",
+    "func": "// isi ENV TG_TOKEN dan TG_CHAT_ID di pengaturan, atau ganti langsung string di bawah\nconst token = env.get(\"TG_TOKEN\")   || \"ISI_TOKEN_BOT\";\nconst chat  = env.get(\"TG_CHAT_ID\") || \"ISI_CHAT_ID\";\nmsg.url = `https://api.telegram.org/bot${token}/sendMessage`;\nmsg.method = \"POST\";\nmsg.headers = { \"Content-Type\": \"application/json\" };\nmsg.payload = { chat_id: chat, text: msg.payload };\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 630,
+    "y": 120,
+    "wires": [
+      [
+        "httpTg"
+      ]
+    ]
+  },
+  {
+    "id": "httpTg",
+    "type": "http request",
+    "z": "tab_lm",
+    "name": "Telegram sendMessage",
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 860,
+    "y": 120,
+    "wires": [
+      [
+        "dbgTg"
+      ]
+    ]
+  },
+  {
+    "id": "dbgTg",
+    "type": "debug",
+    "z": "tab_lm",
+    "name": "respon Telegram",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 1070,
+    "y": 120,
     "wires": []
   }
 ]
