@@ -255,6 +255,22 @@ void stateTask(void*) {
   }
 }
 
+// task 3 di core 1 prioritas 1 untuk menyalakan 3 LED sesuai state mesin
+void ledTask(void*) {
+  bool blink = false;
+  for (;;) {
+    xSemaphoreTake(infoMutex, portMAX_DELAY);
+    MachineState s = info.state;
+    xSemaphoreGive(infoMutex);
+
+    blink = !blink;
+    digitalWrite(PIN_LED_GREEN,  (s == ST_IDLE) ? HIGH : LOW);
+    digitalWrite(PIN_LED_YELLOW, (s == ST_RUNNING || (s == ST_RESERVED && blink)) ? HIGH : LOW);
+    digitalWrite(PIN_LED_RED,    (s == ST_DONE && blink) ? HIGH : LOW);
+    vTaskDelay(pdMS_TO_TICKS(300));
+  }
+}
+
 void setup() {
   Serial.begin(115200);
 }
