@@ -46,6 +46,10 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
     payloadStr += (char)payload[i];
   }
   payloadStr.trim();
+  if (payloadStr.length() == 0) {
+    Serial.println("[MQTT->MESH] payload kosong, perintah diabaikan");
+    return;
+  }
 
   String target = topicStr.substring(topicStr.lastIndexOf('/') + 1);
   String cmd = payloadStr;
@@ -130,7 +134,11 @@ void loop() {
   IPAddress ip = mesh.getStationIP();
   if (ip != myIP) {
     myIP = ip;
-    Serial.println("[WIFI] IP gateway berubah: " + myIP.toString());
+    if (myIP == IPAddress(0, 0, 0, 0)) {
+      Serial.println("[WIFI] koneksi hotspot terputus, menunggu IP baru");
+    } else {
+      Serial.println("[WIFI] terhubung ke hotspot dgan IP: " + myIP.toString());
+    }
   }
 
   if (myIP != IPAddress(0, 0, 0, 0) && !mqtt.connected()) {
