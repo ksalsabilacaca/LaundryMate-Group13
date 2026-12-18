@@ -112,3 +112,38 @@ Seluruh pemanggilan `painlessMesh` hanya dijalankan di dalam Arduino `loop()` ka
 | Kabel Jumper M-M dan M-F | 2 set | Secukupnya untuk koneksi sensor, OLED, LED, dan tombol |
 | Kabel USB Data | 4 | Minimal kabel data untuk upload, saat demo boleh pakai adaptor/powerbank |
 | Simulator Getar Dinamo DC | 2 | 2 dinamo DC + holder baterai AA + saklar + beban eksentrik ringan di kotak miniatur |
+
+---
+
+## 4. Wiring dan Setup Software (PlatformIO)
+
+Ringkasan pin tiap node disusun pada tabel berikut dan panduan rangkaian lebih rinci tersedia di `docs/wiring-guide.md`.
+
+| Node | Pemetaan Pin Utama |
+| --- | --- |
+| `machine_node` (`M1`, `M2`) | SW-420 DO `GPIO 27`, Tombol `GPIO 4` ke GND, LED Hijau `GPIO 18`, Kuning `GPIO 19`, Merah `GPIO 23` (+220 Ohm) |
+| `display_node` | OLED SDA `GPIO 21`, SCL `GPIO 22`, Buzzer Aktif `GPIO 25`, Tombol ACK `GPIO 4` ke GND |
+| `gateway_node` | Tidak perlu komponen tambahan, cukup colok USB ke laptop |
+
+Proyek ini disusun memakai PlatformIO dengan versi platform dan library terkunci di `platformio.ini` agar kompilasi di keempat laptop konsisten serta partisi `huge_app.csv` langsung aktif, cukup buka folder proyek di IDE yang memiliki ekstensi PlatformIO lalu jalankan perintah flash sesuai environment target.
+
+```bash
+# uji komponen baru pakai 1 ESP32
+pio run -e hardware_check -t upload
+pio device monitor
+
+# kalibrasi sensor getar SW-420
+pio run -e sw420_calibrate -t upload
+
+# upload firmware tiap node
+pio run -e machine_m1 -t upload
+pio run -e machine_m2 -t upload
+pio run -e display -t upload
+pio run -e gateway -t upload
+```
+
+Pada sisi laptop, jalankan broker Mosquitto memakai file konfigurasi lokal yang sudah disiapkan sebelum membuka Node-RED dan mengimpor `nodered/flows.json`.
+
+```bash
+mosquitto -c docs/mosquitto.conf -v
+```
